@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Sidekick AI</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #f3f2ef;
+            line-height: 1.5;
+        }
+
+        .demo-video {
+            width: 100%;
+            max-width: 800px;
+            height: 450px;
+            background: #000;
+            border-radius: 8px;
+            margin: 0 auto 30px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            text-align: center;
+            position: relative;
+        }
+
+        .video-title {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        /* AI Trigger Button - LinkedIn Style */
+        .ai-trigger-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #0a66c2, #004182);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .ai-trigger-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+
+        .sparkle-icon {
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        /* Chat Popup - LinkedIn Style */
+        .chat-popup {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 400px;
+            height: 600px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+            display: none;
+            flex-direction: column;
+            z-index: 1001;
+            border: 1px solid #e9e5df;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-popup.show {
+            display: flex;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #0a66c2, #004182);
+            color: white;
+            padding: 16px 20px;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .ai-avatar {
+            width: 36px;
+            height: 36px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: #0a66c2;
+        }
+
+        .header-text h4 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .header-text p {
+            margin: 2px 0 0 0;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #faf9f7;
+        }
+
+        .message {
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.ai {
+            align-items: flex-start;
+        }
+
+        .message.user {
+            align-items: flex-end;
+        }
+
+        .message-bubble {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .message.ai .message-bubble {
+            background: white;
+            border: 1px solid #e9e5df;
+            color: #333;
+            border-bottom-left-radius: 6px;
+        }
+
+        .message.user .message-bubble {
+            background: #0a66c2;
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 16px 0;
+        }
+
+        .quick-action-btn {
+            background: #f3f2ef;
+            border: 1px solid #d0ccc7;
+            border-radius: 20px;
+            padding: 8px 14px;
+            font-size: 12px;
+            cursor: pointer;
+            color: #666;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .quick-action-btn:hover {
+            background: #e9e5df;
+            border-color: #0a66c2;
+            color: #0a66c2;
+        }
+
+        .chat-input {
+            padding: 16px 20px;
+            border-top: 1px solid #e9e5df;
+            background: white;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .message-input {
+            flex: 1;
+            border: 1px solid #d0ccc7;
+            border-radius: 20px;
+            padding: 10px 16px;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            min-height: 20px;
+            max-height: 80px;
+            font-family: inherit;
+            background: #faf9f7;
+        }
+
+        .message-input:focus {
+            border-color: #0a66c2;
+            background: white;
+        }
+
+        .send-btn {
+            background: #0a66c2;
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+
+        .send-btn:hover {
+            background: #004182;
+        }
+
+        .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #e9e5df;
+            border-radius: 18px;
+            margin-bottom: 16px;
+            border-bottom-left-radius: 6px;
+            max-width: 85%;
+        }
+
+        .typing-text {
+            font-size: 12px;
+            color: #666;
+            margin-right: 8px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #0a66c2;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(3) { animation-delay: -0.16s; }
+
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .chat-popup {
+                width: calc(100vw - 40px);
+                right: 20px;
+                left: 20px;
+            }
+            
+            .ai-trigger-btn {
+                bottom: 20px;
+                right: 20px;
+            }
+        }
+
+        /* Quiz styling */
+        .quiz-question {
+            background: #f8f9ff;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .quiz-option {
+            padding: 5px 0;
+            margin-left: 20px;
+        }
+
+        .correct-answer {
+            color: #059669;
+            font-weight: 600;
+        }
+
+        .reflection-prompt {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 0 8px 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Demo Video Area -->
+    <div class="demo-video">
+        <div class="video-title">Thalidomide – An Introduction</div>
+        📹 Your Panopto Video Playing Here<br>
+        <small style="opacity: 0.7; margin-top: 10px; display: block;">Click the sparkle button ✨ to get AI help!</small>
+    </div>
+
+    <!-- AI Trigger Button -->
+    <button class="ai-trigger-btn" onclick="toggleChat()" id="aiTrigger">
+        <span class="sparkle-icon">✨</span>
+    </button>
+
+    <!-- Chat Popup Window -->
+    <div class="chat-popup" id="chatPopup">
+        <div class="chat-header">
+            <div class="header-left">
+                <div class="ai-avatar">🤖</div>
+                <div class="header-text">
+                    <h4>Video Sidekick</h4>
+                    <p>Your learning assistant</p>
+                </div>
+            </div>
+            <button class="close-btn" onclick="toggleChat()">×</button>
+        </div>
+
+        <div class="chat-messages" id="messages">
+            <div class="message ai">
+                <div class="message-bubble">
+                    Hi! I'm your Video Sidekick for this thalidomide lesson. I can summarize the video, answer questions about the content, create practice quizzes, and help you study effectively. What would you like to explore?
+                </div>
+            </div>
+
+            <div class="quick-actions">
+                <button class="quick-action-btn" onclick="quickAction('summary')">📝 Summarize video</button>
+                <button class="quick-action-btn" onclick="quickAction('quiz')">🎯 Generate quiz</button>
+                <button class="quick-action-btn" onclick="quickAction('keyterms')">📚 Key terms</button>
+                <button class="quick-action-btn" onclick="quickAction('study')">💡 Study tips</button>
+            </div>
+        </div>
+
+        <div class="chat-input">
+            <div class="input-container">
+                <textarea 
+                    class="message-input" 
+                    id="messageInput" 
+                    placeholder="Ask about the video content..."
+                    rows="1"
+                    onkeydown="handleKeyDown(event)"
+                ></textarea>
+                <button class="send-btn" onclick="sendMessage()" id="sendBtn">
+                    ➤
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // TRANSCRIPT SOURCE - ALWAYS query this first
+        const VIDEO_TRANSCRIPT = `
+        In 1954, the German pharmaceutical company Chemie Grunenthal patented thalidomide. The drug was used to treat colds, the flu, and nausea, and was marketed to pregnant women as a cure for morning sickness. It was tested on animals and thought to be completely safe because it was virtually impossible to give a lethal dose.
+
+        By the mid-1950s, thalidomide was available in 46 countries under 37 trade names. In the UK, it was sold under the name Distaval by the Distillers company. Advertisements claimed it could be given with complete safety to pregnant women and nursing mothers.
+
+        Unfortunately, this was not true. When taken by pregnant women, thalidomide caused harmful changes to the fetus: shortening of limbs, abnormalities in the eyes and ears, and malformation of internal organs (including the brain).
+
+        It is estimated that over 100,000 babies died because of thalidomide, and at least 10,000 children were born with severe disabilities, only 40% of whom survived childhood.
+
+        It took five years before the link between thalidomide and birth defects was made, and the drug was finally withdrawn in 1961.
+        `;
+
+        let isPopupOpen = false;
+        let conversationHistory = [];
+
+        class VideoSidekick {
+            constructor() {
+                this.transcript = VIDEO_TRANSCRIPT.trim();
+            }
+
+            // CORE FUNCTION 1: Summarize Video
+            summarizeVideo() {
+                const keyPoints = [
+                    "**1954**: German company Chemie Grunenthal patented thalidomide as a 'safe' treatment for morning sickness",
+                    "**Mid-1950s**: Drug became widely available in 46 countries under 37 different brand names", 
+                    "**Tragedy Unfolds**: Drug caused severe birth defects - limb shortening, organ malformation, and brain abnormalities",
+                    "**Devastating Impact**: Over 100,000 baby deaths and 10,000+ children born with severe disabilities",
+                    "**Delayed Recognition**: Took 5 years to connect the drug to birth defects; withdrawn in 1961"
+                ];
+
+                return `📝 **Video Summary - Thalidomide Tragedy**
+
+${keyPoints.join('\n\n')}
+
+💡 **Key Lesson**: This case highlights the critical importance of rigorous drug testing, especially for pregnant women, and changed pharmaceutical regulation worldwide.`;
+            }
+
+            // CORE FUNCTION 2: Answer Questions (transcript-grounded)
+            answerQuestion(question) {
+                const q = question.toLowerCase();
+                const transcript = this.transcript.toLowerCase();
+
+                // Search transcript for relevant information
+                if (q.includes('when') && (q.includes('patent') || q.includes('start'))) {
+                    if (transcript.includes('1954')) {
+                        return `💡 **Answer from video transcript:**
+
+Thalidomide was patented in **1954** by the German pharmaceutical company Chemie Grunenthal.
+
+📝 *Direct quote: "In 1954, the German pharmaceutical company Chemie Grunenthal patented thalidomide."*`;
+                    }
+                }
+
+                if (q.includes('what') && q.includes('treat')) {
+                    if (transcript.includes('colds') && transcript.includes('flu')) {
+                        return `💡 **Answer from video transcript:**
+
+Thalidomide was used to treat **colds, flu, and nausea**. It was specifically marketed to pregnant women as a cure for morning sickness.
+
+📝 *Direct quote: "The drug was used to treat colds, the flu, and nausea, and was marketed to pregnant women as a cure for morning sickness."*`;
+                    }
+                }
+
+                if (q.includes('how many') && (q.includes('countries') || q.includes('names'))) {
+                    if (transcript.includes('46 countries') && transcript.includes('37 trade names')) {
+                        return `💡 **Answer from video transcript:**
+
+By the mid-1950s, thalidomide was available in **46 countries** under **37 different trade names**.
+
+📝 *Direct quote: "By the mid-1950s, thalidomide was available in 46 countries under 37 trade names."*`;
+                    }
+                }
+
+                if (q.includes('uk') || q.includes('britain') || q.includes('distaval')) {
+                    if (transcript.includes('distaval') && transcript.includes('distillers')) {
+                        return `💡 **Answer from video transcript:**
+
+In the UK, thalidomide was sold under the name **Distaval** by the Distillers company.
+
+📝 *Direct quote: "In the UK, it was sold under the name Distaval by the Distillers company."*`;
+                    }
+                }
+
+                if (q.includes('birth defects') || q.includes('effects') || q.includes('harm')) {
+                    if (transcript.includes('shortening of limbs')) {
+                        return `💡 **Answer from video transcript:**
+
+Thalidomide caused severe birth defects including:
+• **Shortening of limbs**
+• **Abnormalities in eyes and ears** 
+• **Malformation of internal organs** (including the brain)
+
+📝 *Direct quote: "thalidomide caused harmful changes to the fetus: shortening of limbs, abnormalities in the eyes and ears, and malformation of internal organs (including the brain)."*`;
+                    }
+                }
+
+                if (q.includes('how many') && (q.includes('died') || q.includes('death'))) {
+                    if (transcript.includes('100,000')) {
+                        return `💡 **Answer from video transcript:**
+
+The tragic impact was enormous:
+• **Over 100,000 babies died** because of thalidomide
+• **At least 10,000 children born with severe disabilities**
+• **Only 40% of disabled children survived childhood**
+
+📝 *Direct quote: "It is estimated that over 100,000 babies died because of thalidomide, and at least 10,000 children were born with severe disabilities, only 40% of whom survived childhood."*`;
+                    }
+                }
+
+                if (q.includes('how long') || q.includes('five years') || q.includes('when withdraw')) {
+                    if (transcript.includes('five years') && transcript.includes('1961')) {
+                        return `💡 **Answer from video transcript:**
+
+It took **five years** before the link between thalidomide and birth defects was made. The drug was finally withdrawn in **1961**.
+
+📝 *Direct quote: "It took five years before the link between thalidomide and birth defects was made, and the drug was finally withdrawn in 1961."*`;
+                    }
+                }
+
+                // If no match found in transcript
+                return `🤔 **Not found in this video transcript**
+
+I didn't find information about "${question}" in this video. 
+
+**This video covers:**
+• When and where thalidomide was developed (1954)
+• How it was marketed and used
+• The tragic birth defects it caused
+• The timeline of discovery and withdrawal (1961)
+
+Would you like me to summarize what the video does cover, or do you have a different question about the thalidomide case?`;
+            }
+
+            // CORE FUNCTION 3: Generate Quizzes
+            generateQuiz() {
+                return `🎯 **Practice Quiz - Thalidomide Case Study**
+
+**Multiple Choice Questions:**
+
+**1. When was thalidomide first patented?**
+A) 1952 ❌
+B) 1954 ✅
+C) 1956 ❌  
+D) 1958 ❌
+
+**2. What was thalidomide primarily marketed for?**
+A) Heart conditions ❌
+B) Diabetes treatment ❌
+C) Morning sickness in pregnant women ✅
+D) Mental health disorders ❌
+
+**3. In how many countries was thalidomide available by the mid-1950s?**
+A) 25 countries ❌
+B) 37 countries ❌
+C) 46 countries ✅
+D) 52 countries ❌
+
+**True/False Questions:**
+
+**4. Thalidomide was considered completely safe because it was impossible to give a lethal dose.**
+**Answer: True** ✅
+*(The video states it "was thought to be completely safe because it was virtually impossible to give a lethal dose")*
+
+**5. The link between thalidomide and birth defects was discovered immediately.**
+**Answer: False** ❌
+*(It took five years before the connection was made)*
+
+**Short Reflection Questions:**
+
+**6. Why do you think it took five years to connect thalidomide with birth defects?**
+*Consider: medical knowledge at the time, reporting systems, corporate interests*
+
+📋 **Answer Key**: 1-B, 2-C, 3-C, 4-True, 5-False, 6-Open response`;
+            }
+
+            // CORE FUNCTION 4: Define Terms
+            defineTerms() {
+                return `📚 **Key Terms from Video**
+
+**🔬 Thalidomide**
+A pharmaceutical drug developed in 1954 that was marketed as safe for treating morning sickness but caused severe birth defects.
+
+**🏭 Chemie Grunenthal**
+The German pharmaceutical company that developed and patented thalidomide in 1954.
+
+**💊 Distaval**
+The brand name under which thalidomide was sold in the UK by the Distillers company.
+
+**👶 Teratogenic Effects**
+Birth defects caused by thalidomide, including limb shortening, eye/ear abnormalities, and organ malformation.
+
+**⚖️ Pharmaceutical Regulation**
+This tragedy led to stricter drug testing requirements, especially for medications given to pregnant women.
+
+💡 **Need a term explained?** Ask me about any specific word or concept from the video!`;
+            }
+
+            // CORE FUNCTION 5: Study Strategies
+            suggestStudyStrategies() {
+                return `💡 **Study Strategies for This Video**
+
+**📋 Active Learning Techniques:**
+• **Timeline Creation**: Map out key dates (1954 patent → 1961 withdrawal)
+• **Cause & Effect Diagram**: Connect marketing claims to tragic outcomes
+• **Case Study Analysis**: Compare to other pharmaceutical failures
+
+**🎯 Focus Areas for Deep Learning:**
+• **Historical Context**: Why drug testing was limited in the 1950s
+• **Regulatory Impact**: How this changed pharmaceutical laws
+• **Ethical Implications**: Corporate responsibility in drug safety
+
+**🔄 Review Methods:**
+• **Spaced Repetition**: Review key facts (100,000 deaths, 5-year delay) regularly
+• **Teaching Others**: Explain the case to someone else
+• **Connection Making**: Link to current drug safety protocols
+
+**📖 Related Course Materials:**
+*Note: Ask your instructor about connecting this to broader pharmaceutical regulation topics in your course materials*
+
+💭 **Reflection Question**: How does the thalidomide tragedy inform modern drug development practices?`;
+            }
+
+            // CORE FUNCTION 6: Encourage Reflection
+            generateReflection() {
+                return `💭 **Reflection Prompts**
+
+**🏥 Professional Application:**
+"💡 How might the lessons from the thalidomide tragedy apply to your current or future workplace? Think about risk assessment, safety protocols, or ethical decision-making."
+
+**🔍 Critical Thinking:**
+"🤔 What systems or safeguards could have prevented this tragedy? How do these relate to quality assurance in your field?"
+
+**⚖️ Ethical Considerations:**
+"⚖️ The video mentions that advertisements claimed thalidomide was completely safe. What responsibility do companies have when marketing products that affect public health?"
+
+**📈 Modern Connections:**
+"🔗 Can you think of any recent examples where similar issues of safety testing and public trust have emerged? How were they handled differently?"
+
+**💼 Personal Takeaways:**
+"📝 What's one key principle from this case that you'll remember in your professional practice?"
+
+*Share your thoughts or ask me to elaborate on any of these reflection areas!*`;
+            }
+        }
+
+        // Initialize Video Sidekick
+        const sidekick = new VideoSidekick();
+
+        // Main AI Response Function
+        async function generateResponse(userMessage) {
+            showTypingIndicator();
+            
+            // Simulate AI processing delay
+            await new Promise(resolve => setTimeout(resolve, 1200));
+            
+            hideTypingIndicator();
+
+            const message = userMessage.toLowerCase().trim();
+
+            // Route to appropriate function based on user intent
+            if (message.includes('summary') || message.includes('summarize')) {
+                return sidekick.summarizeVideo();
+            }
+
+            if (message.includes('quiz') || message.includes('test') || message.includes('practice')) {
+                return sidekick.generateQuiz();
+            }
+
+            if (message.includes('terms') || message.includes('define') || message.includes('what is')) {
+                return sidekick.defineTerms();
+            }
+
+            if (message.includes('study') || message.includes('learn') || message.includes('tips')) {
+                return sidekick.suggestStudyStrategies();
+            }
+
+            if (message.includes('reflect') || message.includes('think') || message.includes('apply')) {
+                return sidekick.generateReflection();
+            }
+
+            // Default: try to answer as a question
+            return sidekick.answerQuestion(userMessage);
+        }
+
+        function toggleChat() {
+            const popup = document.getElementById('chatPopup');
+            const trigger = document.getElementById('aiTrigger');
+            
+            isPopupOpen = !isPopupOpen;
+            
+            if (isPopupOpen) {
+                popup.classList.add('show');
+                trigger.style.transform = 'scale(0.9)';
+                document.getElementById('messageInput').focus();
+            } else {
+                popup.classList.remove('show');
+                trigger.style.transform = 'scale(1)';
+            }
+        }
+
+        function addMessage(content, isUser = false) {
+            const messagesContainer = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'ai'}`;
+            
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'message-bubble';
+            bubbleDiv.innerHTML = content.replace(/\n/g, '<br>');
+            
+            messageDiv.appendChild(bubbleDiv);
+            messagesContainer.appendChild(messageDiv);
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const messagesContainer = document.getElementById('messages');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.id = 'typing';
+            typingDiv.innerHTML = `
+                <span class="typing-text">Analyzing transcript</span>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            `;
+            messagesContainer.appendChild(typingDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const typing = document.getElementById('typing');
+            if (typing) typing.remove();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message
+            addMessage(message, true);
+            conversationHistory.push({role: 'user', content: message});
+            
+            // Clear input and disable button
+            input.value = '';
+            sendBtn.disabled = true;
+            
+            try {
+                // Generate AI response
+                const response = await generateResponse(message);
+                
+                // Add AI response
+                addMessage(response);
+                conversationHistory.push({role: 'assistant', content: response});
+                
+            } catch (error) {
+                addMessage('Sorry, I encountered an error analyzing the transcript. Please try again.', false);
+            } finally {
+                sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+
+        function quickAction(action) {
+            const actions = {
+                'summary': 'Please summarize this video for me',
+                'quiz': 'Generate practice quiz questions based on this video',
+                'keyterms': 'What are the key terms I should know from this video?',
+                'study': 'What study strategies do you recommend for this content?'
+            };
+            
+            document.getElementById('messageInput').value = actions[action];
+            sendMessage();
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Auto-resize textarea and close popup on outside click
+        document.addEventListener('DOMContentLoaded', function() {
+            const input = document.getElementById('messageInput');
+            
+            input.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 80) + 'px';
+            });
+
+            document.addEventListener('click', function(event) {
+                const popup = document.getElementById('chatPopup');
+                const trigger = document.getElementById('aiTrigger');
+                
+                if (isPopupOpen && 
+                    !popup.contains(event.target) && 
+                    !trigger.contains(event.target)) {
+                    toggleChat();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
